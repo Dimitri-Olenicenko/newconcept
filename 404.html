@@ -19,13 +19,24 @@ function type(p){return TYPES[p.split(".").pop().toLowerCase()]||"application/oc
 window.fetch=function(input,init){var u=typeof input==="string"?input:input&&input.url,p=u&&rel(u);if(!p)return realFetch(input,init);
   return bytes(p).then(function(b){return new Response(b,{status:200,headers:{"Content-Type":type(p)}})},function(){return new Response("not found",{status:404})})};
 var blobs={};async function blob(p,text){if(!blobs[p]){var b=text!=null?text:await bytes(p);blobs[p]=URL.createObjectURL(new Blob([b],{type:type(p)}))}return blobs[p]}
+var MS=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,"src"),PLAY=HTMLMediaElement.prototype.play,pend=new WeakMap(),want=new WeakMap();
+Object.defineProperty(HTMLMediaElement.prototype,"src",{configurable:true,enumerable:true,
+ get:function(){return pend.has(this)?want.get(this):MS.get.call(this)},
+ set:function(u){var el=this,p=u&&rel(String(u));if(!p){pend.delete(el);return MS.set.call(el,u)}
+  if(blobs[p]){pend.delete(el);return MS.set.call(el,blobs[p])}
+  want.set(el,new URL(u,location.href).href);var pr=blob(p).then(function(b){if(pend.get(el)===pr){pend.delete(el);MS.set.call(el,b)}},function(){pend.delete(el)});pend.set(el,pr)}});
+HTMLMediaElement.prototype.play=function(){var el=this,pr=pend.get(el);return pr?pr.then(function(){return PLAY.call(el)}):PLAY.call(el)};
+var VOICES=["assets/voice/c_greet.mp3", "assets/voice/greet.mp3", "assets/voice/c_built.mp3", "assets/voice/c_case.mp3", "assets/voice/c_draft.mp3", "assets/voice/c_expert.mp3", "assets/voice/c_fact1.mp3", "assets/voice/c_fact_no.mp3", "assets/voice/c_fact_yes.mp3", "assets/voice/c_facts.mp3", "assets/voice/c_missing.mp3", "assets/voice/c_ok.mp3", "assets/voice/c_project.mp3", "assets/voice/c_sent.mp3", "assets/voice/c_upload.mp3", "assets/voice/capital.mp3", "assets/voice/case.mp3", "assets/voice/g_capital.mp3", "assets/voice/g_markets.mp3", "assets/voice/g_money.mp3", "assets/voice/g_protect.mp3", "assets/voice/money.mp3", "assets/voice/n_done.mp3", "assets/voice/n_facts.mp3", "assets/voice/n_files.mp3", "assets/voice/n_goal.mp3", "assets/voice/n_reading.mp3", "assets/voice/n_request.mp3", "assets/voice/n_wait.mp3", "assets/voice/n_work.mp3", "assets/voice/o_explain.mp3", "assets/voice/o_offer.mp3", "assets/voice/o_pick.mp3", "assets/voice/price.mp3", "assets/voice/protect.mp3", "assets/voice/r_sent.mp3", "assets/voice/start.mp3", "assets/voice/t1.mp3", "assets/voice/t2.mp3", "assets/voice/t3.mp3", "assets/voice/t4.mp3", "assets/voice/t5.mp3", "assets/voice/t6.mp3", "assets/voice/thanks.mp3", "assets/voice/unknown.mp3", "assets/voice/who.mp3"];
+function ahead(){var q=VOICES.slice(),run=function(){var v=q.shift();if(v)blob(v).catch(function(){}).then(run)};run();run();run()}
+var voicesReady=Promise.all(VOICES.map(function(v){return blob(v).catch(function(){})}));
 try{var html=new TextDecoder().decode(await bytes(page))}catch(x){return back()}
-var brand=["assets/brand/ow-icon.png", "assets/brand/ow-logo-full.webp", "assets/brand/ow-mark-sm.webp", "assets/brand/ow-mark.webp"];for(var n=0;n<brand.length;n++)await blob(brand[n]);
+var brand=["assets/brand/ow-icon.png", "assets/brand/ow-logo-full.webp", "assets/brand/ow-mark-sm.webp", "assets/brand/ow-mark.webp"];await Promise.all(brand.map(function(b){return blob(b)}));
 async function css(p){var t=new TextDecoder().decode(await bytes(p)),dir=p.slice(0,p.lastIndexOf("/")+1);
   t=t.replace(/url\(([^)'"]+)\)/g,function(m,u){var q=dir+u;return blobs[q]?"url("+blobs[q]+")":m});return blob(p,t)}
 async function js(p){var t=new TextDecoder().decode(await bytes(p));brand.forEach(function(b){t=t.split('"'+b+'"').join('"'+blobs[b]+'"')});return blob(p,t)}
 var refs=[],re=/(src|href)="(assets\/[^"#?]+)"/g,m;while((m=re.exec(html)))refs.push(m[2]);
-for(var r=0;r<refs.length;r++){var p=refs[r];if(blobs[p])continue;try{if(/\.css$/.test(p))await css(p);else if(/\.js$/.test(p))await js(p);else await blob(p)}catch(x){}}
+await Promise.all(refs.map(function(p){return (/\.css$/.test(p)?css(p):/\.js$/.test(p)?js(p):blob(p)).catch(function(){})}));
+await voicesReady;
 html=html.replace(re,function(all,attr,p){return blobs[p]?attr+'="'+blobs[p]+'"':all});
 document.open();document.write(html);document.close();
 })().catch(function(e){document.getElementById("m").textContent="Не удалось открыть страницу. Обновите её или войдите заново."});
