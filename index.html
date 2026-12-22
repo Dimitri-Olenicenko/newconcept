@@ -17,13 +17,14 @@ button{width:100%;margin-top:10px;border:0;border-radius:12px;padding:13px;font:
 var M={"salt": "eT2w07/WSbbh8XaPKA68CQ==", "iter": 310000};
 function b64(s){var b=atob(s),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
 function db(){return new Promise(function(ok,no){var r=indexedDB.open("ow-lock",1);r.onupgradeneeded=function(){r.result.createObjectStore("k")};r.onsuccess=function(){ok(r.result)};r.onerror=no})}
-async function go(){var q=new URLSearchParams(location.search).get("next")||"00-START-HERE.html";if(!/^[\w.\/-]+$/.test(q)||q.indexOf("..")>=0)q="00-START-HERE.html";
-  await navigator.serviceWorker.register("sw.js");await navigator.serviceWorker.ready;location.replace("site/"+q+location.hash)}
+async function go(){var q=new URLSearchParams(location.search).get("next")||"00-START-HERE.html";if(q.indexOf("..")>=0||q.indexOf(":")>=0||q.charAt(0)==="/")q="00-START-HERE.html";
+  location.replace("site/"+q+location.hash)}
+if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})}).catch(function(){});
 document.getElementById("f").onsubmit=async function(ev){ev.preventDefault();var b=document.getElementById("b"),e=document.getElementById("e");e.textContent="";b.disabled=true;b.textContent="Проверяю…";
  try{var base=await crypto.subtle.importKey("raw",new TextEncoder().encode(document.getElementById("pw").value),"PBKDF2",false,["deriveKey"]);
-  var key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(M.salt),iterations:M.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+  var key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(M.salt),iterations:M.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},true,["decrypt"]);
   var c=new Uint8Array(await (await fetch("x/check.bin",{cache:"no-store"})).arrayBuffer());
   await crypto.subtle.decrypt({name:"AES-GCM",iv:c.slice(0,12)},key,c.slice(12));
-  var d=await db();await new Promise(function(ok,no){var t=d.transaction("k","readwrite");t.objectStore("k").put(key,"key");t.oncomplete=ok;t.onerror=no});
-  await go()}catch(x){e.textContent=("serviceWorker" in navigator)?"Неверный пароль.":"Этот браузер не поддерживает закрытые страницы.";b.disabled=false;b.textContent="Открыть"}};
+  var raw=new Uint8Array(await crypto.subtle.exportKey("raw",key)),s="";for(var i=0;i<raw.length;i++)s+=String.fromCharCode(raw[i]);localStorage.setItem("ow-lock-"+M.salt,btoa(s));
+  await go()}catch(x){e.textContent=(window.crypto&&crypto.subtle)?"Неверный пароль.":"Этот браузер не умеет открывать закрытые страницы. Откройте ссылку в Safari или Chrome.";b.disabled=false;b.textContent="Открыть"}};
 </script></body></html>

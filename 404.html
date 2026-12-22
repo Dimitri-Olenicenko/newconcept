@@ -1,2 +1,32 @@
-<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>One World</title>
-<script>var p=location.pathname,i=p.indexOf("/site/");var base=i>=0?p.slice(0,i+1):"/newconcept/";location.replace(base+(i>=0?"?next="+encodeURIComponent(p.slice(i+6)):""));</script></head><body></body></html>
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>One World</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:15px system-ui,sans-serif;color:#5B6880;background:#F4F6FA}</style></head>
+<body><p id="m">Открываю…</p><script>
+(async function(){
+var SALT="793db0d3bfd649b6e1f1768f280ebc09",SALTB64="eT2w07/WSbbh8XaPKA68CQ==",TYPES={"html": "text/html", "css": "text/css", "js": "text/javascript", "png": "image/png", "webp": "image/webp", "mp3": "audio/mpeg", "glb": "model/gltf-binary", "txt": "text/plain"};
+var path=location.pathname,i=path.indexOf("/site/"),base=i>=0?path.slice(0,i+1):"/newconcept/";
+var page=i>=0?decodeURIComponent(path.slice(i+6)):"";if(!page||page.slice(-1)==="/")page+="00-START-HERE.html";
+var back=function(){location.replace(base+"?next="+encodeURIComponent(page+location.search))};
+if(i<0)return location.replace(base);
+var raw=localStorage.getItem("ow-lock-"+SALTB64);if(!raw||!window.crypto||!crypto.subtle)return back();
+var kb=atob(raw),ka=new Uint8Array(kb.length);for(var j=0;j<kb.length;j++)ka[j]=kb.charCodeAt(j);
+var key=await crypto.subtle.importKey("raw",ka,"AES-GCM",false,["decrypt"]);
+var root=location.origin+base+"site/",realFetch=window.fetch.bind(window),cache={};
+async function name(p){var h=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(SALT+"/"+p)));var s="";for(var k=0;k<16;k++)s+=("0"+h[k].toString(16)).slice(-2);return s+".bin"}
+async function bytes(p){if(!cache[p])cache[p]=(async function(){var r=await realFetch(base+"x/"+await name(p));if(!r.ok)throw new Error("404 "+p);var c=new Uint8Array(await r.arrayBuffer());return crypto.subtle.decrypt({name:"AES-GCM",iv:c.slice(0,12)},key,c.slice(12))})();return cache[p]}
+function rel(u){var a=new URL(u,location.href);return a.href.indexOf(root)===0?decodeURIComponent(a.pathname.slice((base+"site/").length)):null}
+function type(p){return TYPES[p.split(".").pop().toLowerCase()]||"application/octet-stream"}
+window.fetch=function(input,init){var u=typeof input==="string"?input:input&&input.url,p=u&&rel(u);if(!p)return realFetch(input,init);
+  return bytes(p).then(function(b){return new Response(b,{status:200,headers:{"Content-Type":type(p)}})},function(){return new Response("not found",{status:404})})};
+var blobs={};async function blob(p,text){if(!blobs[p]){var b=text!=null?text:await bytes(p);blobs[p]=URL.createObjectURL(new Blob([b],{type:type(p)}))}return blobs[p]}
+try{var html=new TextDecoder().decode(await bytes(page))}catch(x){return back()}
+var brand=["assets/brand/ow-icon.png", "assets/brand/ow-logo-full.webp", "assets/brand/ow-mark-sm.webp", "assets/brand/ow-mark.webp"];for(var n=0;n<brand.length;n++)await blob(brand[n]);
+async function css(p){var t=new TextDecoder().decode(await bytes(p)),dir=p.slice(0,p.lastIndexOf("/")+1);
+  t=t.replace(/url\(([^)'"]+)\)/g,function(m,u){var q=dir+u;return blobs[q]?"url("+blobs[q]+")":m});return blob(p,t)}
+async function js(p){var t=new TextDecoder().decode(await bytes(p));brand.forEach(function(b){t=t.split('"'+b+'"').join('"'+blobs[b]+'"')});return blob(p,t)}
+var refs=[],re=/(src|href)="(assets\/[^"#?]+)"/g,m;while((m=re.exec(html)))refs.push(m[2]);
+for(var r=0;r<refs.length;r++){var p=refs[r];if(blobs[p])continue;try{if(/\.css$/.test(p))await css(p);else if(/\.js$/.test(p))await js(p);else await blob(p)}catch(x){}}
+html=html.replace(re,function(all,attr,p){return blobs[p]?attr+'="'+blobs[p]+'"':all});
+document.open();document.write(html);document.close();
+})().catch(function(e){document.getElementById("m").textContent="Не удалось открыть страницу. Обновите её или войдите заново."});
+</script></body></html>
